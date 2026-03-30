@@ -41,6 +41,7 @@ class GenerationService:
             f"ollama/{request.model}",
             async_client=True,
             base_url=f"{self.ollama_base_url}/v1",
+            mode=instructor.Mode.JSON,
         )
         return await async_client.create(
             response_model=ContactCard,
@@ -57,4 +58,3 @@ class GenerationService:
                 },
             ],
         )
-

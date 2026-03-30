@@ -34,6 +34,9 @@ class BenchmarkResultRow(BaseModel):
     evaluation_type: str
     response: str
     quality_score: float
+    load_duration_ns: int | None = None
+    prompt_eval_count: int | None = None
+    prompt_eval_duration_ns: int | None = None
     total_duration_ns: int | None = None
     eval_count: int | None = None
     eval_duration_ns: int | None = None
@@ -53,4 +56,3 @@ class BenchmarkRunSummary(BaseModel):
 class BenchmarkRunResponse(BaseModel):
     run: BenchmarkRunSummary
     results: list[BenchmarkResultRow]
-

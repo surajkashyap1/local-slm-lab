@@ -10,3 +10,12 @@ def test_healthcheck() -> None:
     assert response.status_code == 200
     assert response.json() == {"status": "ok"}
 
+
+def test_root_route() -> None:
+    client = TestClient(app)
+    response = client.get("/")
+
+    assert response.status_code == 200
+    payload = response.json()
+    assert payload["app"] == "Local SLM Lab"
+    assert payload["docs"] == "/docs"

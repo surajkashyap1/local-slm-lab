@@ -88,3 +88,13 @@ ollama pull mistral:7b
 python -m uvicorn local_slm_lab.api.main:app --reload
 streamlit run src/local_slm_lab/ui/streamlit_app.py
 ```
+
+## Bash-friendly run commands
+
+```bash
+cd /c/Users/suraj/Projects/Insights
+source .venv/Scripts/activate
+
+./scripts/run_api.sh
+./scripts/run_ui.sh
+```

@@ -42,6 +42,9 @@ class BenchmarkStorage:
                     evaluation_type TEXT NOT NULL,
                     response TEXT NOT NULL,
                     quality_score REAL NOT NULL,
+                    load_duration_ns INTEGER,
+                    prompt_eval_count INTEGER,
+                    prompt_eval_duration_ns INTEGER,
                     total_duration_ns INTEGER,
                     eval_count INTEGER,
                     eval_duration_ns INTEGER,
@@ -50,6 +53,17 @@ class BenchmarkStorage:
                 )
                 """
             )
+            self._ensure_column(connection, "benchmark_results", "load_duration_ns", "INTEGER")
+            self._ensure_column(connection, "benchmark_results", "prompt_eval_count", "INTEGER")
+            self._ensure_column(connection, "benchmark_results", "prompt_eval_duration_ns", "INTEGER")
+
+    def _ensure_column(self, connection: sqlite3.Connection, table_name: str, column_name: str, column_type: str) -> None:
+        existing_columns = {
+            row["name"]
+            for row in connection.execute(f"PRAGMA table_info({table_name})").fetchall()
+        }
+        if column_name not in existing_columns:
+            connection.execute(f"ALTER TABLE {table_name} ADD COLUMN {column_name} {column_type}")
 
     def save_run(self, summary: BenchmarkRunSummary, results: list[BenchmarkResultRow]) -> None:
         with self._connect() as connection:
@@ -72,8 +86,9 @@ class BenchmarkStorage:
                 """
                 INSERT INTO benchmark_results
                 (run_id, model, task_id, title, evaluation_type, response, quality_score,
+                 load_duration_ns, prompt_eval_count, prompt_eval_duration_ns,
                  total_duration_ns, eval_count, eval_duration_ns, tokens_per_second, created_at)
-                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
+                VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)
                 """,
                 [
                     (
@@ -84,6 +99,9 @@ class BenchmarkStorage:
                         row.evaluation_type,
                         row.response,
                         row.quality_score,
+                        row.load_duration_ns,
+                        row.prompt_eval_count,
+                        row.prompt_eval_duration_ns,
                         row.total_duration_ns,
                         row.eval_count,
                         row.eval_duration_ns,
@@ -121,6 +139,7 @@ class BenchmarkStorage:
             rows = connection.execute(
                 """
                 SELECT run_id, model, task_id, title, evaluation_type, response, quality_score,
+                       load_duration_ns, prompt_eval_count, prompt_eval_duration_ns,
                        total_duration_ns, eval_count, eval_duration_ns, tokens_per_second, created_at
                 FROM benchmark_results
                 WHERE run_id = ?
@@ -130,3 +149,26 @@ class BenchmarkStorage:
             ).fetchall()
 
         return [BenchmarkResultRow(**dict(row)) for row in rows]
+
+    def get_run_summary(self, run_id: str) -> BenchmarkRunSummary:
+        with self._connect() as connection:
+            row = connection.execute(
+                """
+                SELECT run_id, suite_name, models_json, created_at, result_count, average_quality_score
+                FROM benchmark_runs
+                WHERE run_id = ?
+                """,
+                (run_id,),
+            ).fetchone()
+
+        if row is None:
+            raise ValueError(f"Unknown run_id: {run_id}")
+
+        return BenchmarkRunSummary(
+            run_id=row["run_id"],
+            suite_name=row["suite_name"],
+            models=json.loads(row["models_json"]),
+            created_at=row["created_at"],
+            result_count=row["result_count"],
+            average_quality_score=row["average_quality_score"],
+        )

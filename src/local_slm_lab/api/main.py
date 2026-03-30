@@ -11,6 +11,17 @@ settings = get_settings()
 app = FastAPI(title=settings.app_name)
 
 
+@app.get("/")
+async def root() -> dict[str, object]:
+    return {
+        "app": settings.app_name,
+        "docs": "/docs",
+        "health": "/health",
+        "ollama_base_url": settings.ollama_base_url,
+        "default_models": settings.default_model_list,
+    }
+
+
 def get_ollama_client() -> OllamaClient:
     return OllamaClient(base_url=settings.ollama_base_url)
 

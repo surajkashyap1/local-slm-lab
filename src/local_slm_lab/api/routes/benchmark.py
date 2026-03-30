@@ -1,4 +1,4 @@
-from fastapi import APIRouter, Depends
+from fastapi import APIRouter, Depends, HTTPException
 
 from local_slm_lab.api.main import get_benchmark_service
 from local_slm_lab.schemas.benchmark import BenchmarkRunRequest, BenchmarkRunResponse, BenchmarkRunSummary
@@ -19,3 +19,10 @@ async def run_benchmark(
 async def list_runs(service: BenchmarkService = Depends(get_benchmark_service)) -> list[BenchmarkRunSummary]:
     return service.list_runs()
 
+
+@router.get("/runs/{run_id}", response_model=BenchmarkRunResponse)
+async def get_run(run_id: str, service: BenchmarkService = Depends(get_benchmark_service)) -> BenchmarkRunResponse:
+    try:
+        return service.get_run(run_id)
+    except ValueError as exc:
+        raise HTTPException(status_code=404, detail=str(exc)) from exc

@@ -59,6 +59,9 @@ class BenchmarkService:
                         evaluation_type=task.evaluation_type,
                         response=response_text,
                         quality_score=quality_score,
+                        load_duration_ns=response_payload.get("load_duration"),
+                        prompt_eval_count=response_payload.get("prompt_eval_count"),
+                        prompt_eval_duration_ns=response_payload.get("prompt_eval_duration"),
                         total_duration_ns=response_payload.get("total_duration"),
                         eval_count=eval_count,
                         eval_duration_ns=eval_duration,
@@ -84,6 +87,11 @@ class BenchmarkService:
 
     def list_runs(self) -> list[BenchmarkRunSummary]:
         return self.storage.list_runs()
+
+    def get_run(self, run_id: str) -> BenchmarkRunResponse:
+        summary = self.storage.get_run_summary(run_id)
+        results = self.storage.get_results(run_id)
+        return BenchmarkRunResponse(run=summary, results=results)
 
     def get_run_results(self, run_id: str) -> list[BenchmarkResultRow]:
         return self.storage.get_results(run_id)
@@ -111,4 +119,3 @@ class BenchmarkService:
             return hits / len(task.expected_fields)
 
         return 0.0
-
