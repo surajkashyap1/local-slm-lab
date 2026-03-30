@@ -1,0 +1,67 @@
+suite_name: laptop_baseline
+description: Baseline benchmark suite for local laptop inference.
+tasks:
+  - id: priority_classification
+    title: Support Ticket Priority
+    evaluation_type: exact_match
+    prompt: |
+      Classify the support ticket priority as one of: low, medium, high, critical.
+      Return only the single label.
+
+      Ticket:
+      "The payment service is failing for 38% of users and checkout revenue is dropping in real time."
+    expected_text: high
+
+  - id: sentiment_classification
+    title: Review Sentiment
+    evaluation_type: exact_match
+    prompt: |
+      Label the sentiment as one of: positive, neutral, negative.
+      Return only the single label.
+
+      Review:
+      "Battery life is terrible, the fan is loud, and support never replied to me."
+    expected_text: negative
+
+  - id: contact_extraction
+    title: Contact Extraction
+    evaluation_type: json_field_match
+    prompt: |
+      Extract the full_name, email, and city from the text below.
+      Respond with JSON only.
+
+      Text:
+      "Anita Rao from Pune can be reached at anita.rao@example.com for the offline AI pilot."
+    json_schema:
+      type: object
+      properties:
+        full_name:
+          type: string
+        email:
+          type: string
+        city:
+          type: string
+      required:
+        - full_name
+        - email
+        - city
+    expected_fields:
+      full_name: Anita Rao
+      email: anita.rao@example.com
+      city: Pune
+
+  - id: offline_summary
+    title: Offline AI Summary
+    evaluation_type: keyword_coverage
+    prompt: |
+      Summarize the note in at most two sentences.
+
+      Note:
+      "We need a local AI assistant because privacy requirements block cloud upload of internal documents.
+      The app should be fast enough for day-to-day use and cheap enough to run without per-request API fees."
+    expected_keywords:
+      - privacy
+      - local
+      - fast
+      - cheap
+
